@@ -1,0 +1,446 @@
+Project Root: ai-fuzzy-home-match/
+ai-fuzzy-home-match/
+│
+├─ README.md
+├─ backend/
+├─ frontend/
+
+README.md
+# AI Fuzzy Home Match
+
+A full-stack real estate platform with fuzzy matching rankings, multi-user preferences,
+virtual staging, shoppable pins, expert consultations, and more.
+
+## Deployment
+
+1. Push this repo to GitHub
+2. Connect to Vercel
+3. Set environment variables:
+   - `MONGODB_URI`
+   - `JWT_SECRET`
+   - `NEXT_PUBLIC_API_URL`
+4. Deploy
+
+backend/
+backend/
+├─ package.json
+├─ index.js
+├─ models/User.js
+├─ routes/auth.js
+├─ routes/buyer.js
+├─ routes/seller.js
+├─ routes/agent.js
+└─ routes/feedback.js
+
+backend/package.json
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "mongoose": "^7.3.1",
+    "jsonwebtoken": "^9.0.0",
+    "bcrypt": "^5.1.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
+
+backend/index.js
+import express from "express";
+import cors from "cors";
+import mongoose from "mongoose";
+import authRoutes from "./routes/auth.js";
+import buyerRoutes from "./routes/buyer.js";
+import sellerRoutes from "./routes/seller.js";
+import agentRoutes from "./routes/agent.js";
+import feedbackRoutes from "./routes/feedback.js";
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+mongoose.connect(process.env.MONGODB_URI);
+
+app.use("/api/auth", authRoutes);
+app.use("/api/buyer", buyerRoutes);
+app.use("/api/seller", sellerRoutes);
+app.use("/api/agent", agentRoutes);
+app.use("/api/feedback", feedbackRoutes);
+
+app.listen(process.env.PORT || 5000, () => console.log("Backend running"));
+
+backend/models/User.js
+import mongoose from "mongoose";
+
+const userSchema = new mongoose.Schema({
+  name: String,
+  email: { type: String, unique: true },
+  passwordHash: String,
+  role: { type: String, enum: ["buyer", "seller", "agent"] },
+  createdAt: { type: Date, default: Date.now }
+});
+
+export default mongoose.model("User", userSchema);
+
+backend/routes/auth.js
+import express from "express";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import User from "../models/User.js";
+
+const router = express.Router();
+
+router.post("/signup", async (req,res)=>{
+  const { name,email,password,role } = req.body;
+  const hash = await bcrypt.hash(password,10);
+  const user = new User({ name,email,passwordHash:hash,role });
+  await user.save();
+  res.json({ success:true });
+});
+
+router.post("/login", async (req,res)=>{
+  const { email,password } = req.body;
+  const user = await User.findOne({ email });
+  if(!user) return res.status(401).json({ error:"Invalid credentials" });
+  const valid = await bcrypt.compare(password,user.passwordHash);
+  if(!valid) return res.status(401).json({ error:"Invalid credentials" });
+  const token = jwt.sign({ userId:user._id },process.env.JWT_SECRET);
+  res.json({ token,user });
+});
+
+export default router;
+
+backend/routes/buyer.js
+import express from "express";
+const router = express.Router();
+
+router.post("/profile", async (req,res) => {
+  // Save buyer preferences
+  res.json({ success:true });
+});
+
+export default router;
+
+backend/routes/seller.js
+import express from "express";
+const router = express.Router();
+
+// Add listing routes here
+router.get("/", (req,res) => {
+  res.json({ message:"Seller route" });
+});
+
+export default router;
+
+backend/routes/agent.js
+import express from "express";
+const router = express.Router();
+
+router.get("/", (req,res) => {
+  res.json({ message:"Agent route" });
+});
+
+export default router;
+
+backend/routes/feedback.js
+import express from "express";
+const router = express.Router();
+
+router.post("/like", (req,res) => {
+  // Process like/dislike AI feedback
+  res.json({ success:true });
+});
+
+export default router;
+
+frontend/
+frontend/
+├─ package.json
+├─ tailwind.config.js
+├─ styles/globals.css
+├─ pages/index.jsx
+├─ pages/buyer.jsx
+├─ pages/seller.jsx
+├─ pages/agent.jsx
+└─ components/
+    ├─ BuyerPageHeader.jsx
+    ├─ BuyerFeaturesInfo.jsx
+    ├─ MultiUserPreferences.jsx
+    ├─ HouseListing.jsx
+    └─ ExpertConsultation.jsx
+
+frontend/package.json
+{
+  "name": "frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "13.6.0",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "axios": "^1.5.0"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.3.4",
+    "postcss": "^8.4.28",
+    "autoprefixer": "^10.4.14"
+  }
+}
+
+frontend/tailwind.config.js
+module.exports = {
+  content: ["./pages/**/*.{js,jsx}","./components/**/*.{js,jsx}"],
+  theme:{ extend:{} },
+  plugins:[]
+};
+
+frontend/styles/globals.css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+frontend/pages/index.jsx
+import { useRouter } from "next/router";
+
+export default function LandingPage(){
+  const router = useRouter();
+  return (
+    <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-gradient-to-r from-blue-100 to-blue-300">
+      <h1 className="text-5xl font-bold text-gray-800 mb-4 text-center">AI Fuzzy Home Match</h1>
+      <p className="text-xl text-gray-700 mb-12 text-center">Hello to Fuzzy</p>
+      <div className="flex gap-6">
+        <button onClick={()=>router.push("/buyer")} className="px-6 py-3 bg-green-500 text-white rounded">Buyer</button>
+        <button onClick={()=>router.push("/seller")} className="px-6 py-3 bg-yellow-500 text-white rounded">Seller</button>
+        <button onClick={()=>router.push("/agent")} className="px-6 py-3 bg-blue-500 text-white rounded">Agent</button>
+      </div>
+    </div>
+  );
+}
+
+frontend/pages/buyer.jsx
+import BuyerPageHeader from "../components/BuyerPageHeader";
+import BuyerFeaturesInfo from "../components/BuyerFeaturesInfo";
+import MultiUserPreferences from "../components/MultiUserPreferences";
+import ExpertConsultation from "../components/ExpertConsultation";
+
+export default function BuyerPage() {
+  const users = [{ name:"User 1"},{ name:"User 2"}];
+  return (
+    <div className="p-4 space-y-6">
+      <BuyerPageHeader onLocationChange={(loc)=>console.log("Filter to",loc)}/>
+      <BuyerFeaturesInfo/>
+      <MultiUserPreferences users={users}/>
+      <ExpertConsultation/>
+    </div>
+  );
+}
+
+frontend/pages/seller.jsx
+import React from "react";
+
+export default function SellerPage() {
+  return (
+    <div className="p-6 space-y-6">
+      <h1 className="text-3xl font-bold mb-4">Seller Dashboard</h1>
+      <p className="mb-4 text-gray-700">
+        Upload your listing, virtually stage your home, add shoppable pins, and let AI match buyers to your property.
+      </p>
+
+      <div className="space-y-6">
+        <div>
+          <h2 className="font-semibold mb-2">Upload Listing</h2>
+          <input type="file" multiple className="border p-2 rounded" />
+        </div>
+
+        <div>
+          <h2 className="font-semibold mb-2">Virtual Staging</h2>
+          <p className="text-gray-600 text-sm">
+            Stage rooms with furniture, decor, and paint colors to increase appeal. Add shoppable product pins directly.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="font-semibold mb-2">Listings Stats</h2>
+          <p className="text-gray-600 text-sm">
+            See most viewed listings, most clicked pins, and buyers’ engagement.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+frontend/pages/agent.jsx
+import React from "react";
+
+export default function AgentPage() {
+  return (
+    <div className="p-6 space-y-6">
+      <h1 className="text-3xl font-bold mb-4">Agent Dashboard</h1>
+      <p className="mb-4 text-gray-700">
+        Edit listings, manage photos, add shoppable pins, and monitor statistics.
+      </p>
+
+      <div className="space-y-6">
+        <div>
+          <h2 className="font-semibold mb-2">Edit Listings</h2>
+          <p className="text-gray-600 text-sm">Modify listing details, update photos, and adjust features.</p>
+        </div>
+
+        <div>
+          <h2 className="font-semibold mb-2">Add Pins to Photos</h2>
+          <p className="text-gray-600 text-sm">
+            Highlight products in images with price, preview, and link for buyers to shop.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="font-semibold mb-2">Listing Statistics</h2>
+          <p className="text-gray-600 text-sm">Track most viewed listings and most purchased products from pins.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+frontend/components/BuyerPageHeader.jsx
+import React,{ useState } from "react";
+
+export default function BuyerPageHeader({ onLocationChange }){
+  const [location,setLocation] = useState("");
+  const handleLocationSubmit = ()=>{ if(onLocationChange) onLocationChange(location); }
+
+  return (
+    <div className="p-6 bg-gray-50 rounded shadow mb-6">
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold mb-2">Welcome to AI Fuzzy Home Match!</h1>
+        <h2 className="text-xl font-semibold mb-2">How to Use Fuzzy Matching</h2>
+        <ol className="list-decimal list-inside text-gray-700 space-y-1">
+          <li>Enter your search location in the search bar below.</li>
+          <li>Rank your preferences using the fuzzy sliders (0-10 scale).</li>
+          <li>Enable Couples Match and choose a mode: Average, Best Fit, or Conflict-Aware.</li>
+          <li>Let Fuzzy AI calculate match percentages for each listing.</li>
+          <li>Use Like/Dislike buttons on photos to teach the AI your taste.</li>
+        </ol>
+      </div>
+      <div className="flex gap-2 items-center">
+        <input type="text" placeholder="Enter city or city, state" value={location} onChange={e=>setLocation(e.target.value)} className="border p-2 rounded flex-1"/>
+        <button onClick={handleLocationSubmit} className="bg-blue-500 text-white px-4 py-2 rounded">Filter</button>
+      </div>
+    </div>
+  );
+}
+
+frontend/components/BuyerFeaturesInfo.jsx
+import React,{ useState } from "react";
+
+export default function BuyerFeaturesInfo(){
+  const [couplesMode,setCouplesMode] = useState("average");
+  return (
+    <div className="p-6 bg-gray-50 rounded shadow space-y-6">
+      <div>
+        <h2 className="font-semibold mb-2">Fuzzy Preference Sliders</h2>
+        <p className="text-gray-600 text-sm">Rank features 0-10; higher means more important.</p>
+      </div>
+      <div>
+        <h2 className="font-semibold mb-2">Couples Match</h2>
+        <select value={couplesMode} onChange={e=>setCouplesMode(e.target.value)} className="border p-2 rounded mb-2">
+          <option value="average">Average</option>
+          <option value="bestFit">Best Fit</option>
+          <option value="conflictAware">Conflict-Aware</option>
+        </select>
+        <p className="text-gray-600 text-sm">Choose how preferences combine for couples.</p>
+      </div>
+    </div>
+  );
+}
+
+frontend/components/MultiUserPreferences.jsx
+import React, { useState } from "react";
+
+export default function MultiUserPreferences({ users = [] }) {
+  const [mode, setMode] = useState("average"); // average, bestFit, conflictAware
+
+  return (
+    <div className="p-4 bg-gray-50 rounded shadow space-y-4">
+      <h2 className="font-semibold mb-2">Multi-User Preferences</h2>
+
+      <select value={mode} onChange={e => setMode(e.target.value)} className="border p-2 rounded">
+        <option value="average">Average</option>
+        <option value="bestFit">Best Fit</option>
+        <option value="conflictAware">Conflict-Aware</option>
+      </select>
+      <p className="text-gray-600 text-sm">
+        Combine multiple users' fuzzy rankings using the selected mode.
+      </p>
+
+      {users.map((user, idx) => (
+        <div key={idx} className="border p-2 rounded">
+          <p className="font-semibold">{user.name}'s Preferences</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+frontend/components/HouseListing.jsx
+import React from "react";
+
+export default function HouseListing({ house }) {
+  return (
+    <div className="border p-4 rounded shadow mb-4">
+      <h3 className="font-bold text-xl mb-2">{house.title}</h3>
+      <p className="text-gray-600 mb-2">{house.address}</p>
+      <p className="text-green-600 font-semibold mb-2">{house.matchPercent}% Match</p>
+
+      <div className="grid grid-cols-3 gap-2">
+        {house.photos.map((photo, idx) => (
+          <img key={idx} src={photo} alt="Listing" className="w-full h-24 object-cover rounded" />
+        ))}
+      </div>
+
+      <div className="flex gap-2 mt-2">
+        <button className="px-4 py-2 bg-blue-500 text-white rounded">Like</button>
+        <button className="px-4 py-2 bg-red-500 text-white rounded">Dislike</button>
+      </div>
+    </div>
+  );
+}
+
+frontend/components/ExpertConsultation.jsx
+import React from "react";
+
+export default function ExpertConsultation() {
+  const experts = [
+    "Real Estate Agent",
+    "Designer",
+    "Contractor",
+    "Real Estate Attorney",
+    "Mortgage Broker",
+    "Investment Advisor"
+  ];
+
+  return (
+    <div className="p-4 bg-gray-50 rounded shadow">
+      <h2 className="font-semibold mb-2">Expert Consultation</h2>
+      <ul className="list-disc list-inside">
+        {experts.map((exp, idx) => (
+          <li key={idx} className="text-gray-700">{exp} – optional advice, pricing, or second opinion.</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
